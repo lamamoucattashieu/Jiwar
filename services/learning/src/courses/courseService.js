@@ -1,7 +1,7 @@
 // Course rules, independent of HTTP and of the database. The repository is
 // passed in (a port), so the same rules run against SQL Server in production
 // and an in-memory store in tests.
-import { forbidden, notFound } from '../http/errors.js';
+import { badRequest, forbidden, notFound } from '../http/errors.js';
 import { hasRole } from '../http/auth.js';
 import { parse } from '../http/validate.js';
 import { courseInput, idParam, listQuery } from './courseSchema.js';
@@ -56,7 +56,18 @@ export function createCourseService(repo, users) {
     async update(user, rawId, body) {
       const course = await load(user, rawId);
       if (!canManage(user, course)) throw forbidden('Only the course instructor or an admin can edit it');
-      return repo.update(course.id, parse(courseInput, body));
+      const input = parse(courseInput, body);
+      // An admin can hand a course to another instructor, for example a seeded
+      // course to the real instructor who will teach it.
+      const wanted = body?.instructorId;
+      if (wanted !== undefined && wanted !== course.instructorId) {
+        if (!hasRole(user, 'admin')) throw forbidden('Only an admin can change the instructor');
+        const next = users && (await users.findById(String(wanted)));
+        if (!next || next.role !== 'instructor') throw badRequest('Choose an instructor');
+        names.delete(next.id);
+        return withInstructor(await repo.update(course.id, { ...input, instructorId: next.id }));
+      }
+      return withInstructor(await repo.update(course.id, input));
     },
 
     async remove(user, rawId) {

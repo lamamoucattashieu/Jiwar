@@ -8,7 +8,7 @@ const COLUMNS = `id, title, description, type, credits, pass_mark, instructor_id
   required_for_level, category, difficulty, hours, created_at, updated_at`;
 
 // Older callers (and tests) may leave the catalogue fields out.
-const withCatalogue = (c) => ({ category: null, difficulty: null, hours: null, ...c });
+const withCatalogue = (c) => ({ category: null, difficulty: null, hours: null, instructorId: null, ...c });
 
 const toCourse = (row) => ({
   id: row.id,
@@ -76,7 +76,7 @@ export function createSqlCourseRepository(db) {
         `UPDATE courses SET title = @title, description = @description, type = @type,
            credits = @credits, pass_mark = @passMark, published = @published,
            required_for_level = @requiredForLevel, category = @category, difficulty = @difficulty,
-           hours = @hours, updated_at = SYSUTCDATETIME()
+           hours = @hours, instructor_id = COALESCE(@instructorId, instructor_id), updated_at = SYSUTCDATETIME()
          OUTPUT ${COLUMNS.replace(/(\w+)/g, 'INSERTED.$1')}
          WHERE id = @id`,
         { ...withCatalogue(c), id },
