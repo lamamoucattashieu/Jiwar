@@ -19,6 +19,15 @@ export default function Notifications() {
     if (n.kind === 'resultRejected') {
       return t('noteResultRejected').replace('{course}', n.data.course).replace('{reason}', n.data.reason);
     }
+    if (n.kind === 'assignmentGraded') {
+      return t('noteAssignmentGraded')
+        .replace('{assignment}', n.data.assignment)
+        .replace('{grade}', n.data.grade)
+        .replace('{points}', n.data.points);
+    }
+    if (n.kind === 'announcement') {
+      return t('noteAnnouncement').replace('{course}', n.data.course).replace('{title}', n.data.title);
+    }
     return n.kind;
   };
 

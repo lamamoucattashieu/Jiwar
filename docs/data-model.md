@@ -235,6 +235,58 @@ erDiagram
 
 `courses` also gains `category`, `difficulty` (beginner, intermediate, advanced) and `hours` for the catalogue. The migration adds six ready-to-take courses (JavaScript fundamentals, Python for beginners, Databases and SQL, Git and GitHub for teams, Freelancing and client work, English for tech work) and fills the existing ones, ten courses with modules, readings, exercises and links to free resources in all.
 
+### Assignments, announcements and the calendar (migration `010_assignments_calendar.sql`)
+
+```mermaid
+erDiagram
+    courses ||--o{ assignments : sets
+    assignments ||--o{ submissions : receives
+    courses ||--o{ announcements : posts
+    courses ||--o{ course_events : schedules
+    assignments {
+        INT id PK
+        INT course_id FK "cascade delete"
+        NVARCHAR(200) title
+        NVARCHAR(MAX) instructions "Markdown"
+        DATETIME2 due_at
+        INT points "1 to 1000"
+        NVARCHAR(20) submission_type "text | link | workspace"
+        BIT allow_late "late work is marked late"
+        BIT published
+    }
+    submissions {
+        INT id PK
+        INT assignment_id FK "unique with trainee_id"
+        NVARCHAR(50) trainee_id
+        NVARCHAR(MAX) body
+        NVARCHAR(500) url
+        INT pull_id "a workspace pull request of this trainee and course"
+        DATETIME2 submitted_at
+        BIT late
+        NVARCHAR(20) status "submitted | graded"
+        INT grade
+        NVARCHAR(4000) feedback
+        NVARCHAR(50) graded_by
+    }
+    announcements {
+        INT id PK
+        INT course_id FK
+        NVARCHAR(200) title
+        NVARCHAR(4000) body
+        NVARCHAR(50) author_id
+    }
+    course_events {
+        INT id PK
+        INT course_id FK
+        NVARCHAR(200) title
+        DATETIME2 starts_at
+        DATETIME2 ends_at "after starts_at"
+        NVARCHAR(300) location
+    }
+```
+
+A trainee has one submission per assignment and may replace it until it is graded. Grades and announcements are delivered through the existing `notifications` table (kinds `assignmentGraded` and `announcement`, with no outbox event). The calendar and the to-do list are read from these tables; nothing is stored for them. The migration turns every course exercise into an assignment due a week apart from the deploy, posts a welcome announcement in each published course, and schedules two live sessions.
+
 ## projects database
 
 ```mermaid

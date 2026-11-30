@@ -8,6 +8,9 @@ import { identityRoutes } from './identity/identityRoutes.js';
 import { createContentService } from './content/contentService.js';
 import { createMemoryContentStore } from './content/contentStore.memory.js';
 import { contentRoutes } from './content/contentRoutes.js';
+import { createAssignmentService } from './assignments/assignmentService.js';
+import { createMemoryAssignmentStore } from './assignments/assignmentStore.memory.js';
+import { assignmentRoutes } from './assignments/assignmentRoutes.js';
 import { errorHandler, notFoundHandler } from './http/errors.js';
 import { createCourseService } from './courses/courseService.js';
 import { courseRoutes } from './courses/courseRoutes.js';
@@ -29,7 +32,8 @@ import { createMemoryNoteRepository } from './ai/noteRepository.js';
 // deps.repos: repositories, so tests and local runs can swap SQL for memory.
 // deps.today: returns today's date (YYYY-MM-DD); tests pass a fixed day.
 // deps.ai: the AI client (createAi); defaults to Claude with a key, offline rules without.
-export function createApp(config, { log, db, repos = {}, today, ai } = {}) {
+// deps.clock: returns the current Date; tests pass a fixed time for deadlines.
+export function createApp(config, { log, db, repos = {}, today, ai, clock = () => new Date() } = {}) {
   const app = express();
   app.disable('x-powered-by');
   // Container Apps' ingress is the one proxy in front of us: req.ip is then the
@@ -65,19 +69,31 @@ export function createApp(config, { log, db, repos = {}, today, ai } = {}) {
   app.use(identityRoutes(identity));
 
   const courseRepo = repos.courses ?? createMemoryCourseRepository();
+  const contentStore = repos.content ?? createMemoryContentStore();
+  const workspaceStore = repos.workspace ?? createMemoryWorkspaceStore();
+  const creditStore = repos.credits ?? createMemoryCreditStore();
   // Content first: its /courses/:id/... routes are more specific than the course CRUD.
   app.use(
     contentRoutes(
-      createContentService({
-        store: repos.content ?? createMemoryContentStore(),
+      createContentService({ store: contentStore, courses: courseRepo, users: identity.directory }),
+    ),
+  );
+  app.use(
+    assignmentRoutes(
+      createAssignmentService({
+        store: repos.assignments ?? createMemoryAssignmentStore(),
         courses: courseRepo,
+        content: contentStore,
         users: identity.directory,
+        workspace: workspaceStore,
+        // Grades and announcements show up in the notifications list.
+        notify: (userId, kind, data) => creditStore.addNotification({ userId, kind, data, eventId: null }),
+        now: clock,
       }),
     ),
   );
   app.use('/courses', courseRoutes(createCourseService(courseRepo, identity.directory)));
 
-  const creditStore = repos.credits ?? createMemoryCreditStore();
   const credits = createCreditService({
     store: creditStore,
     courses: courseRepo,
@@ -99,7 +115,7 @@ export function createApp(config, { log, db, repos = {}, today, ai } = {}) {
   app.get('/ai/status', (req, res) => res.json({ mode: aiClient.mode }));
 
   const workspace = createWorkspaceService({
-    store: repos.workspace ?? createMemoryWorkspaceStore(),
+    store: workspaceStore,
     courses: courseRepo,
     credits,
     ai: aiClient,

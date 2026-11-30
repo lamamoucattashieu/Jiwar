@@ -9,6 +9,7 @@ import { useSession } from '../session.jsx';
 import { ErrorNote, Loading, ProgressBar, useLoad } from '../components.jsx';
 import { Markdown } from '../markdown.jsx';
 import GradeForm from './GradeForm.jsx';
+import { CourseAnnouncements, CourseAssignments } from './Assignments.jsx';
 import Tutor from './Tutor.jsx';
 
 const KIND_ICON = { page: '📄', exercise: '✍️', link: '🔗' };
@@ -165,9 +166,16 @@ export default function CourseDetail() {
       navigate('/courses');
     });
 
+  const member = Boolean(outline?.enrolled || canManage);
   const tabs = [
     ['content', t('tabContent')],
-    ...(outline?.enrolled || canManage ? [['tutor', t('aiTutor')]] : []),
+    ...(member
+      ? [
+          ['assignments', t('tabAssignments')],
+          ['announcements', t('tabAnnouncements')],
+          ['tutor', t('aiTutor')],
+        ]
+      : []),
     ...(canManage
       ? [
           ['students', t('tabStudents')],
@@ -329,6 +337,10 @@ export default function CourseDetail() {
                 )}
               </div>
             </div>
+          )}
+          {tab === 'assignments' && member && <CourseAssignments courseId={course.id} />}
+          {tab === 'announcements' && member && (
+            <CourseAnnouncements courseId={course.id} canPost={Boolean(canManage)} />
           )}
           {tab === 'tutor' && <Tutor course={course} />}
           {tab === 'students' && canManage && <Roster courseId={course.id} />}

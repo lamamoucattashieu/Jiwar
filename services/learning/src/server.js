@@ -9,6 +9,7 @@ import { createSqlWorkspaceStore } from './workspace/workspaceStore.sql.js';
 import { createSqlNoteRepository } from './ai/noteRepository.js';
 import { createSqlUserStore } from './identity/userStore.sql.js';
 import { createSqlContentStore } from './content/contentStore.sql.js';
+import { createSqlAssignmentStore } from './assignments/assignmentStore.sql.js';
 
 // Retry outbox events whose first delivery failed. Only while the container runs:
 // Container Apps stops it when idle, so this never keeps Azure SQL awake.
@@ -31,6 +32,7 @@ if (config.databaseUrl) {
     notes: createSqlNoteRepository(db),
     users: createSqlUserStore(db),
     content: createSqlContentStore(db),
+    assignments: createSqlAssignmentStore(db),
   };
 } else {
   log(JSON.stringify({ msg: 'DATABASE_URL not set, using in-memory storage' }));

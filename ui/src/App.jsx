@@ -21,6 +21,8 @@ import { AcceptInvite, Login, ResetPassword, Signup } from './pages/Auth.jsx';
 import Account from './pages/Account.jsx';
 import AdminUsers from './pages/AdminUsers.jsx';
 import Terms from './pages/Terms.jsx';
+import AssignmentPage, { GradingQueue } from './pages/Assignments.jsx';
+import Calendar from './pages/Calendar.jsx';
 
 // The workspace loads the Monaco editor (several MB), so it is fetched only when opened.
 const Workspace = lazy(() => import('./pages/Workspace.jsx'));
@@ -33,6 +35,8 @@ const NAV = [
   { to: '/packs', key: 'navPacks', roles: ['company'] },
   { to: '/projects', key: 'navProjects', roles: ['company', 'trainee', 'admin'] },
   { to: '/teach', key: 'navTeach', roles: ['instructor'] },
+  { to: '/calendar', key: 'navCalendar', roles: ['trainee', 'instructor'] },
+  { to: '/grading', key: 'navGrading', roles: ['instructor', 'admin'] },
   { to: '/reviews', key: 'navReviews', roles: ['instructor', 'admin'] },
   { to: '/progress', key: 'navProgress', roles: ['trainee'] },
   { to: '/admin/users', key: 'navUsers', roles: ['admin'] },
@@ -183,6 +187,9 @@ function Layout() {
           />
           <Route path="/pulls/:id" element={guard(<PullRequest />)} />
           <Route path="/reviews" element={guard(<Reviews />, staff)} />
+          <Route path="/assignments/:id" element={guard(<AssignmentPage />)} />
+          <Route path="/grading" element={guard(<GradingQueue />, staff)} />
+          <Route path="/calendar" element={guard(<Calendar />, ['trainee', 'instructor'])} />
           <Route path="*" element={<p className="note">{t('pageNotFound')}</p>} />
         </Routes>
       </main>

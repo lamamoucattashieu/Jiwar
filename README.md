@@ -13,10 +13,10 @@ Sign up as a trainee or a business, or press one of the "Try a demo" cards on th
 | Who | What |
 |---|---|
 | Visitor | Browse the catalogue and course outlines, the showcase and the packs; sign up; try a demo account |
-| Trainee | Sign up, enrol in free courses, read lessons and tick them off, ask the AI tutor, code in a personal workspace with branches and pull requests, earn credits and levels, take paid projects |
-| Instructor (invited) | Create and edit courses, see the students and their progress, review pull requests with an AI draft, grade |
+| Trainee | Sign up, enrol in free courses, read lessons and tick them off, submit assignments before their deadline and see grades and feedback, follow a calendar and a to-do list, read announcements, ask the AI tutor, code in a personal workspace with branches and pull requests, earn credits and levels, take paid projects |
+| Instructor (invited) | Create and edit courses, set assignments with deadlines (written answer, link or workspace pull request), grade them with feedback from a "To grade" queue, post announcements, schedule live sessions on the calendar, see the students and their progress, review pull requests with an AI draft, record final grades |
 | Business | Sign up (approved by an admin), request a fixed-price pack or a custom project in its own words, accept quotes, pay (simulated), follow progress, ask for revisions, rate the work |
-| Admin | Approve businesses, invite instructors and admins, suspend people, create password-reset links, verify credits, manage work permits, quote and assign projects |
+| Admin | Approve businesses, invite instructors and admins, suspend people, create password-reset links, verify credits, manage work permits, hand a course to another instructor, quote and assign projects |
 
 ## Architecture
 

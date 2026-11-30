@@ -249,12 +249,52 @@ function TraineeDashboard() {
           ))}
         </ul>
       )}
+      <ToDo />
       <div className="quick-links">
+        <Link to="/calendar">{t('navCalendar')}</Link>
         <Link to="/progress">{t('navProgress')}</Link>
         <Link to="/projects">{t('navProjects')}</Link>
         <Link to="/notifications">{t('navNotifications')}</Link>
       </div>
     </>
+  );
+}
+
+// Overdue work first, then what is due in the next two weeks, then new grades.
+function ToDo() {
+  const { t, lang } = useLanguage();
+  const { data, error } = useLoad(() => api('learning', '/todo'), []);
+  if (error) return <ErrorNote error={error} />;
+  if (!data) return null;
+  const groups = [
+    ['overdue', t('todoOverdue'), data.overdue],
+    ['upcoming', t('todoUpcoming'), data.upcoming],
+    ['graded', t('todoGraded'), data.graded],
+  ].filter(([, , items]) => items.length > 0);
+  return (
+    <section className="todo">
+      <h2>{t('todoTitle')}</h2>
+      {groups.length === 0 && <p className="muted">{t('todoEmpty')}</p>}
+      <div className="todo-groups">
+        {groups.map(([key, label, items]) => (
+          <div key={key} className={`card todo-${key}`}>
+            <p className="eyebrow">{label}</p>
+            <ul>
+              {items.map((i) => (
+                <li key={i.assignmentId}>
+                  <Link to={`/assignments/${i.assignmentId}`}>{i.title}</Link>
+                  <span className="muted small">
+                    {key === 'graded'
+                      ? ` ${i.grade}/${i.points}`
+                      : ` ${t('due')} ${new Date(i.dueAt).toLocaleDateString(lang === 'ar' ? 'ar-JO' : 'en-GB', { day: 'numeric', month: 'short' })}`}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </section>
   );
 }
 
@@ -285,6 +325,8 @@ function InstructorDashboard() {
         </ul>
       )}
       <div className="quick-links">
+        <Link to="/grading">{t('navGrading')}</Link>
+        <Link to="/calendar">{t('navCalendar')}</Link>
         <Link to="/reviews">{t('navReviews')}</Link>
         <Link to="/notifications">{t('navNotifications')}</Link>
       </div>
