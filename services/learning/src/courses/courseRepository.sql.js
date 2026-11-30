@@ -5,7 +5,10 @@ import { conflict } from '../http/errors.js';
 const FOREIGN_KEY_VIOLATION = 547;
 
 const COLUMNS = `id, title, description, type, credits, pass_mark, instructor_id, published,
-  required_for_level, created_at, updated_at`;
+  required_for_level, category, difficulty, hours, created_at, updated_at`;
+
+// Older callers (and tests) may leave the catalogue fields out.
+const withCatalogue = (c) => ({ category: null, difficulty: null, hours: null, ...c });
 
 const toCourse = (row) => ({
   id: row.id,
@@ -17,6 +20,9 @@ const toCourse = (row) => ({
   instructorId: row.instructor_id,
   published: Boolean(row.published),
   requiredForLevel: row.required_for_level ?? null,
+  category: row.category ?? null,
+  difficulty: row.difficulty ?? null,
+  hours: row.hours ?? null,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -55,10 +61,12 @@ export function createSqlCourseRepository(db) {
 
     async insert(c) {
       const rows = await db.query(
-        `INSERT INTO courses (title, description, type, credits, pass_mark, instructor_id, published, required_for_level)
+        `INSERT INTO courses (title, description, type, credits, pass_mark, instructor_id, published,
+           required_for_level, category, difficulty, hours)
          OUTPUT ${COLUMNS.replace(/(\w+)/g, 'INSERTED.$1')}
-         VALUES (@title, @description, @type, @credits, @passMark, @instructorId, @published, @requiredForLevel)`,
-        c,
+         VALUES (@title, @description, @type, @credits, @passMark, @instructorId, @published,
+           @requiredForLevel, @category, @difficulty, @hours)`,
+        withCatalogue(c),
       );
       return toCourse(rows[0]);
     },
@@ -67,10 +75,11 @@ export function createSqlCourseRepository(db) {
       const rows = await db.query(
         `UPDATE courses SET title = @title, description = @description, type = @type,
            credits = @credits, pass_mark = @passMark, published = @published,
-           required_for_level = @requiredForLevel, updated_at = SYSUTCDATETIME()
+           required_for_level = @requiredForLevel, category = @category, difficulty = @difficulty,
+           hours = @hours, updated_at = SYSUTCDATETIME()
          OUTPUT ${COLUMNS.replace(/(\w+)/g, 'INSERTED.$1')}
          WHERE id = @id`,
-        { ...c, id },
+        { ...withCatalogue(c), id },
       );
       return toCourse(rows[0]);
     },

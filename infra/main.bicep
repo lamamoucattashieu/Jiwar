@@ -36,6 +36,10 @@ param projectsDbPassword string
 @description('Shared key the two services use to call each other (X-Internal-Key).')
 param internalApiKey string
 
+@description('Signs and checks the access tokens of signed-in users (both services).')
+@secure()
+param authTokenSecret string
+
 @description('Images to run. The first setup uses a placeholder; CD replaces it on every merge to main.')
 param learningImage string = 'mcr.microsoft.com/k8se/quickstart:latest'
 param projectsImage string = 'mcr.microsoft.com/k8se/quickstart:latest'
@@ -161,6 +165,10 @@ resource apps 'Microsoft.App/containerApps@2024-03-01' = [
             name: 'internal-api-key'
             value: internalApiKey
           }
+          {
+            name: 'auth-token-secret'
+            value: authTokenSecret
+          }
         ]
       }
       template: {
@@ -178,6 +186,7 @@ resource apps 'Microsoft.App/containerApps@2024-03-01' = [
                 { name: 'CORS_ORIGIN', value: uiOrigin }
                 { name: 'DATABASE_URL', secretRef: 'database-url' }
                 { name: 'INTERNAL_API_KEY', secretRef: 'internal-api-key' }
+                { name: 'AUTH_TOKEN_SECRET', secretRef: 'auth-token-secret' }
               ],
               s.name == 'projects' ? [{ name: 'LEARNING_URL', value: learningUrl }] : []
             )

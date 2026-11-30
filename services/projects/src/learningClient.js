@@ -48,6 +48,8 @@ export function createLearningClient({
   }
 
   return {
+    /** Every active trainee of one kind (demo or real), with eligibility, in one call. */
+    trainees: async ({ demo }) => (await call(`/internal/trainees?demo=${Boolean(demo)}`)).items,
     eligibility: (traineeId) => call(`/internal/trainees/${encodeURIComponent(traineeId)}/eligibility`),
     awardProjectCredit: (payload) => call('/internal/project-credits', { method: 'POST', body: payload }),
     /** For /health/learning and tests. */

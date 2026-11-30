@@ -1,0 +1,659 @@
+/* Accounts, the landing page and the course player (sprint 3). Same tokens as
+   styles.css; logical properties so Arabic flips automatically. */
+.small {
+  font-size: 0.85rem;
+}
+
+.narrow {
+  max-width: 640px;
+}
+
+.button-small {
+  padding: 0.35rem 0.9rem;
+  font-size: 0.9rem;
+}
+
+.button-ghost {
+  background: transparent;
+  border-color: var(--cream-100);
+  color: var(--cream-100);
+}
+
+.button-ghost:hover {
+  background: rgb(255 255 255 / 12%);
+}
+
+.button-secondary,
+button.button-secondary {
+  background: transparent;
+  color: var(--green-700);
+}
+
+.button-secondary:hover {
+  background: var(--green-100);
+}
+
+.button[disabled] {
+  opacity: 0.6;
+  cursor: progress;
+}
+
+/* Sign in and sign up */
+.auth {
+  display: grid;
+  place-items: center;
+  padding-block: 2rem;
+}
+
+.auth-card {
+  inline-size: min(100%, 460px);
+  display: grid;
+  gap: 0.75rem;
+}
+
+.auth-card h1 {
+  margin: 0;
+}
+
+.auth-card .form {
+  border: 0;
+  padding: 0;
+  background: none;
+}
+
+.auth-mark {
+  inline-size: 44px;
+}
+
+.role-choice {
+  border: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.role-choice legend {
+  font-weight: 600;
+  margin-block-end: 0.4rem;
+}
+
+.form .role-option {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.1rem 0.6rem;
+  border: 2px solid var(--sand-300);
+  border-radius: var(--radius-input);
+  padding: 0.7rem 0.9rem;
+  cursor: pointer;
+}
+
+.role-option .muted {
+  grid-column: 2;
+}
+
+.role-option.selected {
+  border-color: var(--green-700);
+  background: var(--green-100);
+}
+
+.form .check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+/* Landing page */
+.landing .hero .actions {
+  margin-block-start: 1rem;
+}
+
+.landing-section {
+  margin-block: 3rem;
+}
+
+.landing-section h2 {
+  font-size: 2rem;
+  margin-block: 0.2rem 1rem;
+}
+
+.steps {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 1rem;
+}
+
+.step h3 {
+  margin-block: 0.4rem;
+}
+
+.step-number {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.2rem;
+  block-size: 2.2rem;
+  border-radius: 50%;
+  background: var(--green-700);
+  color: var(--cream-100);
+  font-weight: 700;
+}
+
+.split {
+  display: grid;
+  gap: 1rem;
+}
+
+.audience ul {
+  padding-inline-start: 1.2rem;
+}
+
+.demo-grid {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 0.8rem;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+}
+
+.demo-card {
+  inline-size: 100%;
+  block-size: 100%;
+  display: grid;
+  gap: 0.25rem;
+  justify-items: start;
+  text-align: start;
+  font: inherit;
+  color: inherit;
+  background: var(--cream-50);
+  border: 1px solid var(--sand-300);
+  border-radius: var(--radius-card);
+  padding: 1rem 1.1rem;
+  cursor: pointer;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.demo-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 24px rgb(22 63 42 / 12%);
+}
+
+.demo-avatar,
+.avatar {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 2.4rem;
+  block-size: 2.4rem;
+  border-radius: 50%;
+  background: var(--green-700);
+  color: var(--cream-100);
+  font-weight: 700;
+  font-size: 0.9rem;
+}
+
+.demo-instructor .demo-avatar {
+  background: var(--muted-600);
+}
+
+.demo-company .demo-avatar {
+  background: var(--red-600);
+}
+
+.demo-admin .demo-avatar {
+  background: var(--green-900);
+}
+
+.demo-name {
+  font-weight: 700;
+}
+
+.demo-role {
+  color: var(--muted-600);
+}
+
+.demo-go {
+  margin-block-start: 0.4rem;
+  font-weight: 600;
+  color: var(--green-700);
+}
+
+.landing-footer {
+  border-block-start: 1px solid var(--sand-300);
+  padding-block: 1.5rem;
+  display: grid;
+  gap: 1rem;
+}
+
+.demo-banner {
+  background: var(--green-900);
+  color: var(--cream-100);
+  text-align: center;
+  padding: 0.4rem 1rem;
+  font-size: 0.9rem;
+}
+
+.demo-banner .link-button {
+  color: var(--cream-100);
+  text-decoration: underline;
+}
+
+/* Header: user menu and the phone menu */
+.user-menu {
+  position: relative;
+}
+
+.user-button {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  background: none;
+  border: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.user-button .avatar {
+  inline-size: 2rem;
+  block-size: 2rem;
+  font-size: 0.8rem;
+}
+
+.menu {
+  position: absolute;
+  inset-inline-end: 0;
+  inset-block-start: calc(100% + 0.4rem);
+  z-index: 20;
+  min-inline-size: 200px;
+  display: grid;
+  background: var(--cream-50);
+  border: 1px solid var(--sand-300);
+  border-radius: var(--radius-input);
+  box-shadow: 0 10px 30px rgb(22 63 42 / 15%);
+  padding: 0.4rem;
+}
+
+.menu a,
+.menu button {
+  padding: 0.5rem 0.7rem;
+  text-align: start;
+  border-radius: 8px;
+  text-decoration: none;
+}
+
+.menu a:hover,
+.menu button:hover {
+  background: var(--green-100);
+}
+
+.menu-head {
+  display: grid;
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  border-block-end: 1px solid var(--sand-300);
+}
+
+.nav-toggle {
+  display: none;
+  background: none;
+  border: 1px solid var(--sand-300);
+  border-radius: 8px;
+  font-size: 1.2rem;
+  padding: 0.2rem 0.6rem;
+  cursor: pointer;
+  color: inherit;
+}
+
+@media (max-width: 719px) {
+  .nav-toggle {
+    display: inline-block;
+  }
+
+  .topbar nav {
+    display: none;
+    inline-size: 100%;
+    flex-direction: column;
+  }
+
+  .topbar nav.open {
+    display: flex;
+  }
+
+  .user-name {
+    display: none;
+  }
+}
+
+/* Dashboards and catalogue */
+.quick-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+.empty {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: start;
+}
+
+.course-card {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+}
+
+.course-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+.tag {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 999px;
+  background: var(--green-100);
+  color: var(--green-900);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.clamp {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin: 0;
+}
+
+.course-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem 0.9rem;
+  color: var(--muted-600);
+  margin: 0;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-block: 1rem;
+}
+
+.filters input,
+.filters select {
+  font: inherit;
+  padding: 0.5rem 0.8rem;
+  border: 1px solid var(--sand-300);
+  border-radius: var(--radius-input);
+  background: var(--cream-50);
+  color: inherit;
+}
+
+.filters input {
+  flex: 1 1 220px;
+}
+
+.meter {
+  position: relative;
+  block-size: 1.3rem;
+  border-radius: 999px;
+  background: var(--sand-300);
+  overflow: hidden;
+}
+
+.meter-fill {
+  block-size: 100%;
+  background: var(--green-700);
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.meter-label {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--green-900);
+  mix-blend-mode: multiply;
+}
+
+/* Course page */
+.course-head {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1rem;
+}
+
+.course-head h1 {
+  margin-block: 0.3rem;
+  font-size: 2.4rem;
+}
+
+.course-side {
+  display: grid;
+  gap: 0.7rem;
+  align-content: start;
+}
+
+.tabs {
+  display: flex;
+  gap: 0.25rem;
+  border-block-end: 2px solid var(--sand-300);
+  margin-block: 1rem;
+  overflow-x: auto;
+}
+
+.tab {
+  background: none;
+  border: 0;
+  border-block-end: 3px solid transparent;
+  margin-block-end: -2px;
+  padding: 0.6rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  color: var(--muted-600);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tab.active {
+  color: var(--green-900);
+  border-block-end-color: var(--green-700);
+}
+
+.course-body {
+  display: grid;
+  gap: 1rem;
+}
+
+.outline {
+  display: grid;
+  gap: 1rem;
+  align-content: start;
+}
+
+.outline-title {
+  font-weight: 700;
+  margin-block: 0 0.4rem;
+}
+
+.outline ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 0.2rem;
+}
+
+.outline-item {
+  inline-size: 100%;
+  display: grid;
+  grid-template-columns: 1.6rem 1fr auto;
+  gap: 0.4rem;
+  align-items: center;
+  text-align: start;
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  padding: 0.45rem 0.6rem;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.outline-item:hover {
+  background: var(--cream-50);
+}
+
+.outline-item.active {
+  background: var(--green-100);
+  font-weight: 600;
+}
+
+.outline-item.done span:first-child {
+  color: var(--green-700);
+  font-weight: 700;
+}
+
+.item-view h2 {
+  margin-block: 0.2rem 1rem;
+}
+
+.markdown h2,
+.markdown h3 {
+  font-family: var(--font-heading);
+}
+
+.markdown code {
+  background: var(--cream-100);
+  border-radius: 6px;
+  padding: 0.05rem 0.35rem;
+  font-size: 0.92em;
+}
+
+.code-block {
+  background: var(--green-900);
+  color: var(--cream-100);
+  border-radius: var(--radius-input);
+  padding: 1rem;
+  overflow-x: auto;
+  text-align: left;
+}
+
+.code-block code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table,
+.markdown table {
+  inline-size: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td,
+.markdown td {
+  text-align: start;
+  padding: 0.55rem 0.6rem;
+  border-block-end: 1px solid var(--sand-300);
+  vertical-align: middle;
+}
+
+.table .meter {
+  min-inline-size: 120px;
+}
+
+.tick {
+  margin-block-start: 1.5rem;
+  padding-block-start: 1rem;
+  border-block-start: 1px solid var(--sand-300);
+  font-weight: 600;
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+}
+
+.tick input {
+  inline-size: 1.2rem;
+  block-size: 1.2rem;
+}
+
+.link-box {
+  display: grid;
+  gap: 0.4rem;
+}
+
+.link-box code {
+  word-break: break-all;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.4rem 1rem;
+}
+
+.facts dt {
+  color: var(--muted-600);
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.badge-pending {
+  background: #f6e7c8;
+}
+
+.badge-suspended {
+  background: #f3d3cf;
+}
+
+.badge-active {
+  background: var(--green-100);
+}
+
+.inline-form .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+}
+
+@media (min-width: 720px) {
+  .steps {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .split {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .course-head {
+    grid-template-columns: 1fr 300px;
+    align-items: start;
+  }
+
+  .course-body {
+    grid-template-columns: 300px 1fr;
+    align-items: start;
+  }
+
+  .outline {
+    position: sticky;
+    inset-block-start: 1rem;
+  }
+}

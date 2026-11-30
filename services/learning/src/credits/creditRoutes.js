@@ -45,7 +45,7 @@ export function creditRoutes(service, dispatcher) {
   });
 
   router.get('/permits', admin, async (req, res) => {
-    res.json({ items: await service.permitOverview() });
+    res.json({ items: await service.permitOverview(req.user) });
   });
 
   router.put('/permits/:traineeId', admin, async (req, res) => {

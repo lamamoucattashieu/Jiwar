@@ -24,7 +24,9 @@ export const ACTIONS = Object.freeze({
 /** Every way this user is related to the project (an admin who is also the owner is both). */
 export function relationsOf(user, project) {
   const relations = [];
-  if (hasRole(user, 'admin')) relations.push(RELATION.admin);
+  // Real admins manage real projects, the demo admin demo ones.
+  if (hasRole(user, 'admin') && Boolean(user.isDemo) === Boolean(project.isDemo))
+    relations.push(RELATION.admin);
   if (user && project.companyId === user.id) relations.push(RELATION.owner);
   if (user && project.traineeId === user.id) relations.push(RELATION.assignee);
   return relations;

@@ -26,7 +26,7 @@ status_of() { curl --silent --output /dev/null --max-time 60 --write-out '%{http
 # Both databases answer (this also wakes them if they were paused).
 db_ok() { [ "$(status_of "$1/health/db")" = "200" ]; }
 
-# The catalogue is readable without a demo user and returns JSON with items.
+# The catalogue is readable without signing in and returns JSON with items.
 catalogue_ok() { curl --silent --fail --max-time 60 "$learning/courses" | grep -q '"items"'; }
 
 # The UI is served, and deep links fall back to index.html.
@@ -41,8 +41,20 @@ preflight_ok() {
   curl --silent --include --max-time 30 --request OPTIONS "$1/courses" \
     --header "Origin: $ui" \
     --header 'Access-Control-Request-Method: POST' \
-    --header 'Access-Control-Request-Headers: content-type,x-demo-user' |
+    --header 'Access-Control-Request-Headers: content-type,authorization' |
     tr -d '\r' | grep -qi "^access-control-allow-origin: $ui$"
+}
+
+# A demo sign-in on learning gives a token that projects accepts too: both
+# services have the same AUTH_TOKEN_SECRET. Read-only apart from the session row.
+signin_ok() {
+  local token
+  token="$(curl --silent --fail --max-time 60 --request POST "$learning/auth/demo" \
+    --header 'Content-Type: application/json' --data '{"userId":"company-zaytoun"}' |
+    sed -n 's/.*"accessToken":"\([^"]*\)".*/\1/p')"
+  [ -n "$token" ] &&
+    [ "$(status_of "$learning/auth/me" --header "Authorization: Bearer $token")" = "200" ] &&
+    [ "$(status_of "$projects/projects" --header "Authorization: Bearer $token")" = "200" ]
 }
 
 # Any other origin is not allowed.
@@ -58,6 +70,7 @@ check "UI and deep links" ui_ok
 check "UI config points at learning" config_ok
 check "CORS preflight to learning" preflight_ok "$learning"
 check "CORS preflight to projects" preflight_ok "$projects"
+check "sign-in token accepted by both services" signin_ok
 check "other origins blocked" foreign_origin_blocked
 
 if [ "$failures" -gt 0 ]; then

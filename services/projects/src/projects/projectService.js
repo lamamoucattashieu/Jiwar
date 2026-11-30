@@ -2,7 +2,7 @@
 // Rules only: the store, the learning client and the payment provider are
 // passed in (ports), so the tests run them with in-memory and fake adapters.
 import { HttpError, badRequest, forbidden, notFound } from '../http/errors.js';
-import { DEMO_USERS, hasRole } from '../http/auth.js';
+import { hasRole } from '../http/auth.js';
 import { parse } from '../http/validate.js';
 import { splitPayout } from '../payments/money.js';
 import { allowedActions, nextStatus, relationsOf } from './projectRules.js';
@@ -22,10 +22,8 @@ import {
 
 export const EVENTS = Object.freeze({ projectApproved: 'project.approved' });
 
-const TRAINEES = DEMO_USERS.filter((u) => u.roles.includes('trainee'));
 // Public pages show a first name only, never contact details, nationality or permits.
-const displayName = (id) => TRAINEES.find((t) => t.id === id)?.name.split(' ')[0] ?? null;
-const companyName = (id) => DEMO_USERS.find((u) => u.id === id)?.company ?? null;
+const firstName = (name) => (name ? name.split(' ')[0] : null);
 
 function eligibilityProblems(e, levelRequired) {
   const problems = [];
@@ -36,6 +34,16 @@ function eligibilityProblems(e, levelRequired) {
 }
 
 export function createProjectService({ store, learning, payments, ai }) {
+  // The business's wish must be a real trainee. If learning is down, keep the wish:
+  // the admin checks eligibility when assigning anyway.
+  async function checkPreferred(traineeId) {
+    try {
+      await learning.eligibility(traineeId);
+    } catch (err) {
+      if (err.status && err.status < 500) throw badRequest('The preferred trainee does not exist');
+    }
+  }
+
   async function load(user, rawId) {
     const project = await store.findProject(parse(idParam, rawId));
     if (!project) throw notFound('Project not found');
@@ -59,13 +67,13 @@ export function createProjectService({ store, learning, payments, ai }) {
     async request(user, body) {
       const input = parse(requestInput, body);
       const pack = input.packCode ? await store.findPack(input.packCode) : null;
-      if (input.preferredTraineeId && !TRAINEES.some((t) => t.id === input.preferredTraineeId)) {
-        throw badRequest('The preferred trainee does not exist');
-      }
+      if (input.preferredTraineeId) await checkPreferred(input.preferredTraineeId);
       return store.transaction(async (tx) => {
         const project = await tx.insertProject({
           ...input,
           companyId: user.id,
+          companyName: user.company ?? user.name,
+          isDemo: Boolean(user.isDemo),
           status: pack ? 'quoted' : 'requested',
           levelRequired: pack?.levelRequired ?? null,
           setupFeeJd: pack?.setupFeeJd ?? null,
@@ -84,7 +92,8 @@ export function createProjectService({ store, learning, payments, ai }) {
     },
 
     async list(user, query = {}) {
-      if (hasRole(user, 'admin')) return store.listProjects({ status: query.status });
+      if (hasRole(user, 'admin'))
+        return store.listProjects({ status: query.status, isDemo: Boolean(user.isDemo) });
       if (hasRole(user, 'company')) return store.listProjects({ companyId: user.id });
       if (hasRole(user, 'trainee')) return store.listProjects({ traineeId: user.id });
       throw forbidden('Instructors do not manage client projects');
@@ -104,8 +113,8 @@ export function createProjectService({ store, learning, payments, ai }) {
       ]);
       return {
         ...project,
-        companyName: companyName(project.companyId),
-        traineeName: displayName(project.traineeId),
+        companyName: project.companyName,
+        traineeName: firstName(project.traineeName),
         actions: allowedActions(user, project),
         events,
         messages,
@@ -149,7 +158,8 @@ export function createProjectService({ store, learning, payments, ai }) {
       const project = await load(user, rawId);
       if (!hasRole(user, 'admin')) throw forbidden('Only admins assign projects');
       const levelRequired = project.levelRequired ?? 1;
-      const all = await Promise.all(TRAINEES.map((t) => learning.eligibility(t.id)));
+      // Only people of the same kind: real projects never offer demo trainees, and the other way round.
+      const all = await learning.trainees({ demo: project.isDemo });
       const ranked = await Promise.all(
         all.map(async (e) => {
           const problems = eligibilityProblems(e, levelRequired);
@@ -181,13 +191,14 @@ export function createProjectService({ store, learning, payments, ai }) {
       const { traineeId } = parse(assignInput, body);
       const project = await load(user, rawId);
       nextStatus('assign', user, project);
-      if (!TRAINEES.some((t) => t.id === traineeId)) throw badRequest('Not a trainee');
       const e = await learning.eligibility(traineeId);
       const problems = eligibilityProblems(e, project.levelRequired ?? 1);
       if (problems.length > 0) {
         throw new HttpError(409, `This trainee cannot take this project yet (${problems.join(', ')})`);
       }
-      return store.transaction((tx) => transition(tx, user, project, 'assign', { traineeId }));
+      return store.transaction((tx) =>
+        transition(tx, user, project, 'assign', { traineeId, traineeName: firstName(e.name) }),
+      );
     },
 
     async submit(user, rawId, body) {
@@ -270,8 +281,8 @@ export function createProjectService({ store, learning, payments, ai }) {
         id: p.id,
         title: p.title,
         pack: packs.find((k) => k.code === p.packCode)?.name ?? 'Custom project',
-        company: companyName(p.companyId),
-        trainee: displayName(p.traineeId),
+        company: p.companyName,
+        trainee: firstName(p.traineeName),
         traineeId: p.traineeId,
         rating: p.rating,
         testimonial: p.testimonialPublic ? p.testimonial : null,
@@ -281,15 +292,22 @@ export function createProjectService({ store, learning, payments, ai }) {
     /** Public portfolio. The level comes from learning; if it is down, the page still works without it. */
     async portfolio(rawTraineeId) {
       const traineeId = parse(traineeParam, rawTraineeId);
-      if (!TRAINEES.some((t) => t.id === traineeId)) throw notFound('Portfolio not found');
       const projects = (await this.showcase()).filter((p) => p.traineeId === traineeId);
       let level = null;
+      let name = projects[0]?.trainee ?? null;
       try {
-        level = (await learning.eligibility(traineeId)).level;
-      } catch {
+        const e = await learning.eligibility(traineeId);
+        level = e.level;
+        name ??= firstName(e.name);
+      } catch (err) {
         // Partial failure: show the portfolio without the level badge.
+        if (projects.length === 0) {
+          if (err.status && err.status < 500) throw notFound('Portfolio not found');
+          throw err; // 503: nothing to show without learning
+        }
       }
-      return { traineeId, name: displayName(traineeId), level, projects };
+      if (!name) throw notFound('Portfolio not found');
+      return { traineeId, name, level, projects };
     },
 
     async invoices(user) {

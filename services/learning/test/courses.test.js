@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
+import { bearer } from './helpers.js';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { createMemoryCourseRepository } from '../src/courses/courseRepository.memory.js';
@@ -21,10 +22,10 @@ const live = { ...draft, title: 'Published module', type: 'module', published: t
 function setup(seed = [draft, live]) {
   const app = createApp(config, { log: () => {}, repos: { courses: createMemoryCourseRepository(seed) } });
   const as = (user) => ({
-    get: (url) => request(app).get(url).set('X-Demo-User', user),
-    post: (url, body) => request(app).post(url).set('X-Demo-User', user).send(body),
-    put: (url, body) => request(app).put(url).set('X-Demo-User', user).send(body),
-    delete: (url) => request(app).delete(url).set('X-Demo-User', user),
+    get: (url) => request(app).get(url).set('Authorization', bearer(user)),
+    post: (url, body) => request(app).post(url).set('Authorization', bearer(user)).send(body),
+    put: (url, body) => request(app).put(url).set('Authorization', bearer(user)).send(body),
+    delete: (url) => request(app).delete(url).set('Authorization', bearer(user)),
   });
   return { app, as };
 }
@@ -115,4 +116,12 @@ test('a bad id returns 400, an unknown id 404', async () => {
   const { as } = setup([]);
   assert.equal((await as('admin-rania').get('/courses/abc')).status, 400);
   assert.equal((await as('admin-rania').get('/courses/99')).status, 404);
+});
+
+test('courses carry their instructor name for every visitor', async () => {
+  const { app } = setup();
+  const list = await request(app).get('/courses');
+  assert.equal(list.body.items[0].instructorName, 'Omar Khalil');
+  const one = await request(app).get(`/courses/${list.body.items[0].id}`);
+  assert.equal(one.body.instructorName, 'Omar Khalil');
 });

@@ -22,7 +22,11 @@ export function errorHandler(log = console.error) {
   // eslint-disable-next-line no-unused-vars
   return (err, req, res, next) => {
     if (err instanceof HttpError) {
-      res.status(err.status).json({ error: err.message, ...(err.details && { details: err.details }) });
+      res.status(err.status).json({
+        error: err.message,
+        ...(err.code && { code: err.code }),
+        ...(err.details && { details: err.details }),
+      });
       return;
     }
     if (err.type === 'entity.parse.failed') {

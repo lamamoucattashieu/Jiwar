@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const COURSE_TYPES = ['module', 'live_class', 'workshop'];
+export const DIFFICULTIES = ['beginner', 'intermediate', 'advanced'];
 
 // What an instructor sends to create or replace a course.
 export const courseInput = z.object({
@@ -12,6 +13,10 @@ export const courseInput = z.object({
   published: z.boolean().default(false),
   // The level this course unlocks (1 Web basics, 2 React, 3 Practical AI), if any.
   requiredForLevel: z.number().int().min(1).max(3).nullable().default(null),
+  // Catalogue details.
+  category: z.string().trim().max(40).nullable().default(null),
+  difficulty: z.enum(DIFFICULTIES).nullable().default(null),
+  hours: z.number().int().min(1).max(500).nullable().default(null),
 });
 
 export const listQuery = z.object({
