@@ -88,7 +88,7 @@ cd ml && pip install -r requirements.txt && python train.py && python -m pytest
 
 | Workflow | When | What |
 |---|---|---|
-| [`ci.yml`](.github/workflows/ci.yml) | Every pull request and every push to a branch other than `main` | Lint, format check, tests with coverage (fails below 70%), `npm audit`, UI build, both images built, and the matching model (ruff, pytest, reproducible training) |
+| [`ci.yml`](.github/workflows/ci.yml) | Every pull request and every push to a branch other than `main` | Lint, format check, tests with coverage (fails below 70%), `npm audit`, UI build, both images built and scanned with Trivy (fails on a fixable HIGH or CRITICAL vulnerability or a secret in a layer), and the matching model (ruff, pytest, reproducible training). Every third-party action is pinned to a commit SHA, and Dependabot ([`.github/dependabot.yml`](.github/dependabot.yml)) proposes weekly updates for npm, pip, the base image and the actions |
 | [`cd.yml`](.github/workflows/cd.yml) | Every push to `main` (a merged pull request) | Runs CI, pushes both images to GHCR tagged with the commit SHA, deploys them to Azure Container Apps, waits for `/health` to report that SHA, deploys the UI to Static Web Apps, runs [`scripts/smoke-test.sh`](scripts/smoke-test.sh) against the live URLs, then tags the commit `release-YYYY.MM.DD-N` |
 
 ## Azure setup

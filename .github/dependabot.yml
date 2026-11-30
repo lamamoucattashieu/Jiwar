@@ -1,0 +1,26 @@
+# Dependabot opens a pull request when a dependency, a base image or a pinned
+# action has an update. Each PR goes through CI (tests, npm audit, Trivy) and a
+# review like any other change.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directories: [/, /services/learning, /services/projects, /ui]
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+  - package-ecosystem: pip
+    directory: /ml
+    schedule:
+      interval: weekly
+  - package-ecosystem: docker
+    directories: [/services/learning, /services/projects]
+    schedule:
+      interval: weekly
+  # Updates the commit SHAs that the workflows pin, with the version in the comment.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
