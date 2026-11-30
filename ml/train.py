@@ -95,6 +95,18 @@ def train(seed: int = SEED) -> dict:
     }
 
 
+def same_model(a: object, b: object, tol: float = 1e-6) -> bool:
+    """Same structure and values. Compares numbers with a tolerance and ignores the
+    file's layout, so Prettier and tiny float differences between machines pass."""
+    if isinstance(a, dict) and isinstance(b, dict):
+        return a.keys() == b.keys() and all(same_model(a[k], b[k], tol) for k in a)
+    if isinstance(a, list) and isinstance(b, list):
+        return len(a) == len(b) and all(same_model(x, y, tol) for x, y in zip(a, b))
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return abs(a - b) <= tol * max(1.0, abs(a), abs(b))
+    return a == b
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="fail if the committed model is out of date")
@@ -107,8 +119,8 @@ def main() -> int:
 
     text = json.dumps(model, indent=2) + "\n"
     if args.check:
-        committed = MODEL_PATH.read_text(encoding="utf-8") if MODEL_PATH.exists() else ""
-        if committed != text:
+        committed = json.loads(MODEL_PATH.read_text(encoding="utf-8")) if MODEL_PATH.exists() else None
+        if not same_model(committed, model):
             print(
                 "services/projects/src/matching/model.json is out of date: run python ml/train.py",
                 file=sys.stderr,

@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from train import FEATURES, MIN_AUC, make_dataset, train
+from train import FEATURES, MIN_AUC, make_dataset, same_model, train
 
 
 def weight(model, name):
@@ -33,3 +33,12 @@ def test_weights_point_the_right_way():
     assert weight(model, "projects_completed") > 0
     assert weight(model, "active_projects") < 0, "busy trainees should score lower"
     assert len(model["mean"]) == len(model["std"]) == len(FEATURES)
+
+
+def test_check_ignores_layout_and_tiny_float_noise():
+    model = {"weights": [1.0, -2.5], "metrics": {"auc": 0.9081}, "version": "v1"}
+    noisy = {"weights": [1.0 + 1e-9, -2.5], "metrics": {"auc": 0.9081}, "version": "v1"}
+    assert same_model(model, noisy)
+    assert not same_model(model, {**model, "weights": [1.1, -2.5]})
+    assert not same_model(model, {**model, "version": "v2"})
+    assert not same_model(model, None)
