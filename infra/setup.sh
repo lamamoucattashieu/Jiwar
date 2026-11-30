@@ -24,6 +24,9 @@ RESOURCE_GROUP="${RESOURCE_GROUP:-rg-$PREFIX}"
 # The services call each other with this key. Export INTERNAL_API_KEY to keep the
 # same one on a re-run; otherwise a new random key is generated for both apps.
 INTERNAL_API_KEY="${INTERNAL_API_KEY:-$(openssl rand -hex 32)}"
+# Both services sign and check sign-in tokens with this secret. Export
+# AUTH_TOKEN_SECRET to keep it on a re-run; a new one signs everybody out once.
+AUTH_TOKEN_SECRET="${AUTH_TOKEN_SECRET:-$(openssl rand -hex 48)}"
 SQL_ADMIN_LOGIN="${SQL_ADMIN_LOGIN:-jiwaradmin}"
 here="$(cd "$(dirname "$0")" && pwd)"
 
@@ -44,6 +47,7 @@ az deployment group create \
   learningDbPassword="$LEARNING_DB_PASSWORD" \
   projectsDbPassword="$PROJECTS_DB_PASSWORD" \
   internalApiKey="$INTERNAL_API_KEY" \
+  authTokenSecret="$AUTH_TOKEN_SECRET" \
   learningImage="$(current_image learning)" \
   projectsImage="$(current_image projects)" \
   --output none

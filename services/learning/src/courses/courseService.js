@@ -12,11 +12,22 @@ const canManage = (user, course) =>
 // Trainees, companies and visitors only ever see published courses.
 const canSee = (user, course) => course.published || canManage(user, course);
 
-export function createCourseService(repo) {
+// users (optional): the identity directory, so every course shows its instructor's
+// name, whoever is looking. Names are public on course pages anyway.
+export function createCourseService(repo, users) {
   async function load(user, rawId) {
     const course = await repo.findById(parse(idParam, rawId));
     if (!course || !canSee(user, course)) throw notFound('Course not found');
     return course;
+  }
+
+  const names = new Map();
+  async function withInstructor(course) {
+    if (!users) return course;
+    if (!names.has(course.instructorId)) {
+      names.set(course.instructorId, (await users.findById(course.instructorId))?.name ?? null);
+    }
+    return { ...course, instructorName: names.get(course.instructorId) };
   }
 
   return {
@@ -29,10 +40,13 @@ export function createCourseService(repo) {
       } else if (!hasRole(user, 'admin')) {
         filter.published = true;
       }
-      return repo.list(filter);
+      const courses = await repo.list(filter);
+      const out = [];
+      for (const c of courses) out.push(await withInstructor(c));
+      return out;
     },
 
-    get: load,
+    get: async (user, rawId) => withInstructor(await load(user, rawId)),
 
     async create(user, body) {
       const input = parse(courseInput, body);

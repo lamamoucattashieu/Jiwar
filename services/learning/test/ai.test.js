@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
+import { bearer } from './helpers.js';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import {
@@ -236,8 +237,8 @@ function setup() {
     today: () => '2026-11-23',
   });
   const as = (user) => ({
-    get: (url) => request(app).get(url).set('X-Demo-User', user),
-    post: (url, body = {}) => request(app).post(url).set('X-Demo-User', user).send(body),
+    get: (url) => request(app).get(url).set('Authorization', bearer(user)),
+    post: (url, body = {}) => request(app).post(url).set('Authorization', bearer(user)).send(body),
   });
   return { as, calls: () => modelCalls };
 }

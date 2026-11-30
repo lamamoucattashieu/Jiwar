@@ -34,6 +34,9 @@ test('maps database rows to camelCase courses', async () => {
     instructorId: 'instructor-omar',
     published: true,
     requiredForLevel: null,
+    category: null,
+    difficulty: null,
+    hours: null,
     createdAt: 't1',
     updatedAt: 't2',
   });

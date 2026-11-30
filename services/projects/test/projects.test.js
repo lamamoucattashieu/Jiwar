@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
+import { bearer } from './helpers.js';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { createMemoryProjectStore } from '../src/projects/projectStore.memory.js';
@@ -15,6 +16,12 @@ const ELIGIBILITY = {
   'trainee-yousef': { level: 1, permitValid: true, projectsPaused: true },
 };
 
+const NAMES = {
+  'trainee-ahmad': 'Ahmad Nasser',
+  'trainee-mariam': 'Mariam Odeh',
+  'trainee-yousef': 'Yousef Hamdan',
+};
+
 function fakeLearning({ down = false } = {}) {
   const credits = [];
   return {
@@ -22,7 +29,11 @@ function fakeLearning({ down = false } = {}) {
     down,
     async eligibility(traineeId) {
       if (this.down) throw new HttpError(503, 'The learning service is not reachable right now');
-      return { traineeId, name: traineeId, ...ELIGIBILITY[traineeId] };
+      if (!ELIGIBILITY[traineeId]) throw new HttpError(400, 'not a trainee');
+      return { traineeId, name: NAMES[traineeId], ...ELIGIBILITY[traineeId] };
+    },
+    async trainees() {
+      return Promise.all(Object.keys(ELIGIBILITY).map((id) => this.eligibility(id)));
     },
     async awardProjectCredit(payload) {
       if (this.down) throw new Error('learning down');
@@ -37,8 +48,8 @@ function setup(opts) {
   const learning = fakeLearning(opts);
   const app = createApp(loadConfig({}), { log: () => {}, repos: { projects: store }, learning });
   const as = (user) => ({
-    get: (url) => request(app).get(url).set('X-Demo-User', user),
-    post: (url, body = {}) => request(app).post(url).set('X-Demo-User', user).send(body),
+    get: (url) => request(app).get(url).set('Authorization', bearer(user)),
+    post: (url, body = {}) => request(app).post(url).set('Authorization', bearer(user)).send(body),
   });
   return { app, store, learning, as };
 }
@@ -212,7 +223,19 @@ test('with learning down, assignment fails clearly and everything else keeps wor
     (await as('company-zaytoun').post(`/projects/${p.id}/messages`, { body: 'Any news?' })).status,
     201,
   );
+  // Without delivered projects there is no name to show, so the portfolio says learning is down.
+  assert.equal((await as('company-zaytoun').get('/portfolio/trainee-ahmad')).status, 503);
+
+  learning.down = false;
+  const id = await deliveredProject(as);
+  await as('company-zaytoun').post(`/projects/${id}/approve`, {
+    rating: 5,
+    testimonial: 'Great',
+    testimonialPublic: true,
+  });
+  learning.down = true;
   const portfolio = (await as('company-zaytoun').get('/portfolio/trainee-ahmad')).body;
+  assert.equal(portfolio.name, 'Ahmad');
   assert.equal(portfolio.level, null, 'the portfolio shows without the level badge');
   learning.down = false;
 });
@@ -246,4 +269,27 @@ test('messages, cancelling, invoices and the admin pipeline', async () => {
   assert.equal((await as('admin-rania').get('/payouts')).status, 200);
   assert.equal((await as('company-zaytoun').get('/payouts')).status, 403);
   assert.equal((await as('trainee-ahmad').get('/projects')).body.items.length, 0);
+});
+
+test('real and demo projects are kept apart, and names are stored with the project', async () => {
+  const { as, app } = setup();
+  const real = { claims: { sub: 'u-lina', name: 'Lina Saleh', company: 'Lina Sweets', demo: false } };
+  const realCompany = (url, body) =>
+    request(app).post(url).set('Authorization', bearer('company-zaytoun', real)).send(body);
+  const { body: p } = await realCompany('/projects', brief);
+  assert.equal(p.companyName, 'Lina Sweets');
+  assert.equal(p.isDemo, false);
+
+  // The demo admin neither lists nor opens it.
+  const demoList = (await as('admin-rania').get('/projects')).body.items;
+  assert.ok(!demoList.some((x) => x.id === p.id));
+  assert.equal((await as('admin-rania').get(`/projects/${p.id}`)).status, 404);
+  // A real admin does.
+  const realAdmin = bearer('admin-rania', { claims: { sub: 'u-admin', demo: false } });
+  const opened = await request(app).get(`/projects/${p.id}`).set('Authorization', realAdmin);
+  assert.equal(opened.body.companyName, 'Lina Sweets');
+
+  // A wish for someone who is not a trainee is refused.
+  const wish = await as('company-zaytoun').post('/projects', { ...brief, preferredTraineeId: 'nobody' });
+  assert.equal(wish.status, 400);
 });

@@ -3,7 +3,7 @@
 // SQL Server and an in-memory store. Changes that other things react to write
 // an event to the outbox in the same transaction (see events.js).
 import { badRequest, conflict, forbidden, notFound } from '../http/errors.js';
-import { DEMO_USERS, hasRole } from '../http/auth.js';
+import { hasRole } from '../http/auth.js';
 import { parse } from '../http/validate.js';
 import { isPermitExpiringSoon, isPermitValid, standing } from './levelRules.js';
 import {
@@ -24,19 +24,19 @@ export const EVENTS = Object.freeze({
   levelReached: 'level.reached',
 });
 
-const TRAINEES = DEMO_USERS.filter((u) => u.roles.includes('trainee'));
-
 // Credits for a completed client project (proposal: 5).
 export const PROJECT_CREDITS = 5;
 const todayUtc = () => new Date().toISOString().slice(0, 10);
 
-function requireTrainee(rawId) {
-  const id = parse(traineeParam, rawId);
-  if (!TRAINEES.some((t) => t.id === id)) throw badRequest(`"${id}" is not a trainee`);
-  return id;
-}
+// users: the identity directory (findById, listTrainees), so trainees are real accounts.
+export function createCreditService({ store, courses, users, today = todayUtc }) {
+  async function requireTrainee(rawId) {
+    const id = parse(traineeParam, rawId);
+    const user = await users.findById(id);
+    if (!user || user.role !== 'trainee') throw badRequest(`"${id}" is not a trainee`);
+    return id;
+  }
 
-export function createCreditService({ store, courses, today = todayUtc }) {
   const canGrade = (user, course) =>
     hasRole(user, 'admin') || (hasRole(user, 'instructor') && course.instructorId === user.id);
 
@@ -72,7 +72,7 @@ export function createCreditService({ store, courses, today = todayUtc }) {
     /** An instructor (or admin) records a trainee's final grade in a course they manage. */
     async recordResult(user, body) {
       const input = parse(resultInput, body);
-      const traineeId = requireTrainee(input.traineeId);
+      const traineeId = await requireTrainee(input.traineeId);
       const course = await courses.findById(input.courseId);
       if (!course) throw notFound('Course not found');
       if (!canGrade(user, course)) throw forbidden('Only the course instructor or an admin can grade it');
@@ -145,7 +145,7 @@ export function createCreditService({ store, courses, today = todayUtc }) {
 
     /** The ledger is append-only: a mistake is fixed with a new entry and a reason. */
     async correct(user, rawTraineeId, body) {
-      const traineeId = requireTrainee(rawTraineeId);
+      const traineeId = await requireTrainee(rawTraineeId);
       const { amount, reason } = parse(correctionInput, body);
       return store.transaction(async (tx) => {
         const entry = await tx.appendLedger({
@@ -166,10 +166,10 @@ export function createCreditService({ store, courses, today = todayUtc }) {
      * Only what assignment needs: level, permit validity, paused. No permit dates or documents.
      */
     async eligibility(rawTraineeId) {
-      const traineeId = requireTrainee(rawTraineeId);
+      const traineeId = await requireTrainee(rawTraineeId);
       const profile = await store.getProfile(traineeId);
       const permit = await store.getPermit(traineeId);
-      const trainee = TRAINEES.find((t) => t.id === traineeId);
+      const trainee = await users.findById(traineeId);
       return {
         traineeId,
         name: trainee.name,
@@ -182,6 +182,15 @@ export function createCreditService({ store, courses, today = todayUtc }) {
       };
     },
 
+    /** For the projects service: every active trainee of one kind (demo or real), ready to rank. */
+    async allEligibility({ demo }) {
+      const trainees = await users.listTrainees({ demo });
+      const out = [];
+      // One at a time: the SQL Server pool is small and this list is short.
+      for (const t of trainees) out.push(await this.eligibility(t.id));
+      return out;
+    },
+
     /**
      * For the projects service (internal API): an approved client project earns
      * PROJECT_CREDITS. Safe to call twice for the same project (the projects
@@ -189,7 +198,7 @@ export function createCreditService({ store, courses, today = todayUtc }) {
      */
     async awardProjectCredit(body) {
       const { traineeId: rawId, projectId, title } = parse(projectCreditInput, body);
-      const traineeId = requireTrainee(rawId);
+      const traineeId = await requireTrainee(rawId);
       return store.transaction(async (tx) => {
         const existing = await tx.findLedgerBySource('project', projectId);
         if (existing) return { entry: existing, created: false };
@@ -222,7 +231,7 @@ export function createCreditService({ store, courses, today = todayUtc }) {
 
     /** A trainee sees their own progress; staff see any trainee's. Only admins and the trainee see permit data. */
     async progress(user, rawTraineeId) {
-      const traineeId = requireTrainee(rawTraineeId);
+      const traineeId = await requireTrainee(rawTraineeId);
       const isSelf = user.id === traineeId;
       if (!isSelf && !hasRole(user, 'instructor', 'admin')) throw forbidden();
       const [profile, ledger, f] = await Promise.all([
@@ -246,10 +255,10 @@ export function createCreditService({ store, courses, today = todayUtc }) {
     },
 
     /** Admin overview of every trainee: level, permit and whether it expires soon. */
-    async permitOverview() {
+    async permitOverview(user) {
       const day = today();
       return Promise.all(
-        TRAINEES.map(async (t) => {
+        (await users.listTrainees({ demo: Boolean(user?.isDemo) })).map(async (t) => {
           const [permit, profile] = await Promise.all([store.getPermit(t.id), store.getProfile(t.id)]);
           return {
             traineeId: t.id,
@@ -265,7 +274,7 @@ export function createCreditService({ store, courses, today = todayUtc }) {
     },
 
     async setPermit(user, rawTraineeId, body) {
-      const traineeId = requireTrainee(rawTraineeId);
+      const traineeId = await requireTrainee(rawTraineeId);
       const input = parse(permitInput, body);
       if (input.status === 'verified' && !input.expiresOn) {
         throw badRequest('A verified permit needs an expiry date');
@@ -280,7 +289,7 @@ export function createCreditService({ store, courses, today = todayUtc }) {
 
     /** An admin can pause project access, for example when a permit expires; credits and level stay. */
     async setProjectsPaused(user, rawTraineeId, body) {
-      const traineeId = requireTrainee(rawTraineeId);
+      const traineeId = await requireTrainee(rawTraineeId);
       const { paused } = parse(pausedInput, body);
       const profile = (await store.getProfile(traineeId)) ?? { traineeId, level: 0, projectsPaused: false };
       return store.saveProfile({ ...profile, projectsPaused: paused });

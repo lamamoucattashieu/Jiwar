@@ -2,7 +2,8 @@
 // transaction(fn) hands fn a store bound to the transaction.
 const PROJECT_COLUMNS = `id, company_id, pack_code, title, goals, features, examples, deadline, status,
   level_required, setup_fee_jd, price_jd, preferred_trainee_id, trainee_id, revisions_used,
-  max_revisions, rating, testimonial, testimonial_public, created_at, updated_at`;
+  max_revisions, rating, testimonial, testimonial_public, company_name, trainee_name, is_demo,
+  created_at, updated_at`;
 
 // Column names for the fields updateProject may change.
 const UPDATABLE = {
@@ -11,6 +12,7 @@ const UPDATABLE = {
   setupFeeJd: 'setup_fee_jd',
   priceJd: 'price_jd',
   traineeId: 'trainee_id',
+  traineeName: 'trainee_name',
   revisionsUsed: 'revisions_used',
   rating: 'rating',
   testimonial: 'testimonial',
@@ -40,6 +42,9 @@ const toProject = (r) => ({
   rating: r.rating,
   testimonial: r.testimonial,
   testimonialPublic: Boolean(r.testimonial_public),
+  companyName: r.company_name ?? null,
+  traineeName: r.trainee_name ?? null,
+  isDemo: Boolean(r.is_demo),
   createdAt: r.created_at,
   updatedAt: r.updated_at,
 });
@@ -71,11 +76,11 @@ export function createSqlProjectStore(db) {
     async insertProject(p) {
       const row = await one(
         `INSERT INTO projects (company_id, pack_code, title, goals, features, examples, deadline, status,
-           level_required, setup_fee_jd, price_jd, preferred_trainee_id)
+           level_required, setup_fee_jd, price_jd, preferred_trainee_id, company_name, is_demo)
          OUTPUT ${inserted}
          VALUES (@companyId, @packCode, @title, @goals, @features, @examples, @deadline, @status,
-           @levelRequired, @setupFeeJd, @priceJd, @preferredTraineeId)`,
-        p,
+           @levelRequired, @setupFeeJd, @priceJd, @preferredTraineeId, @companyName, @isDemo)`,
+        { ...p, companyName: p.companyName ?? null, isDemo: p.isDemo ? 1 : 0 },
       );
       return toProject(row);
     },
@@ -83,9 +88,13 @@ export function createSqlProjectStore(db) {
       const row = await one(`SELECT ${PROJECT_COLUMNS} FROM projects WHERE id = @id`, { id });
       return row && toProject(row);
     },
-    async listProjects({ companyId, traineeId, status }) {
+    async listProjects({ companyId, traineeId, status, isDemo }) {
       const where = [];
       const params = {};
+      if (isDemo !== undefined) {
+        where.push('is_demo = @isDemo');
+        params.isDemo = isDemo ? 1 : 0;
+      }
       for (const [column, name, value] of [
         ['company_id', 'companyId', companyId],
         ['trainee_id', 'traineeId', traineeId],

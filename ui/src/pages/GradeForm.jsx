@@ -1,15 +1,15 @@
 import { useState } from 'react';
 import { api } from '../api.js';
 import { useLanguage } from '../i18n.jsx';
-import { useSession } from '../session.jsx';
-import { ErrorNote } from '../components.jsx';
+import { ErrorNote, useLoad } from '../components.jsx';
 
 // Shown to the course's instructor (or an admin) on the course page: record a
 // trainee's final grade. A passing grade goes to the admin verification queue.
 export default function GradeForm({ course }) {
   const { t } = useLanguage();
-  const { users } = useSession();
-  const trainees = users.filter((u) => u.roles.includes('trainee'));
+  // Only trainees enrolled in this course can be graded here.
+  const roster = useLoad(() => api('learning', `/courses/${course.id}/roster`), [course.id]);
+  const trainees = (roster.data?.items ?? []).map((r) => ({ id: r.traineeId, name: r.name }));
   const [traineeId, setTraineeId] = useState('');
   const [grade, setGrade] = useState(70);
   const [error, setError] = useState(null);

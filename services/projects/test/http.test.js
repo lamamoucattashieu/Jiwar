@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import request from 'supertest';
+import { bearer } from './helpers.js';
 import { createApp } from '../src/app.js';
 import { loadConfig } from '../src/config.js';
 import { errorHandler, forbidden, HttpError } from '../src/http/errors.js';
@@ -9,21 +10,24 @@ import { hasRole } from '../src/http/auth.js';
 const config = loadConfig({});
 const quiet = { log: () => {} };
 
-test('/me returns the chosen demo user', async () => {
-  const res = await request(createApp(config, quiet)).get('/me').set('X-Demo-User', 'company-zaytoun');
-  assert.equal(res.status, 200);
-  assert.equal(res.body.company, 'Zaytoun Bakery');
-});
-
-test('/me without a user is 401, with an unknown user is 401', async () => {
+test('a token from the learning service is accepted; a missing, forged or expired one is not', async () => {
   const app = createApp(config, quiet);
-  assert.equal((await request(app).get('/me')).status, 401);
-  assert.equal((await request(app).get('/me').set('X-Demo-User', 'nobody')).status, 401);
+  const ok = await request(app).get('/projects').set('Authorization', bearer('company-zaytoun'));
+  assert.equal(ok.status, 200);
+  const anon = await request(app).get('/projects');
+  assert.equal(anon.status, 401);
+  assert.equal(anon.body.code, 'not_signed_in');
+  const forged = await request(app)
+    .get('/projects')
+    .set('Authorization', bearer('admin-rania', { secret: 'x' }));
+  assert.equal(forged.body.code, 'invalid_token');
+  const old = bearer('admin-rania', { now: () => Date.now() - 3600_000 });
+  assert.equal((await request(app).get('/projects').set('Authorization', old)).body.code, 'token_expired');
 });
 
-test('lists the demo users for the UI switcher', async () => {
-  const res = await request(createApp(config, quiet)).get('/demo-users');
-  assert.ok(res.body.items.some((u) => u.roles.includes('company')));
+test('production refuses to start without a token secret', () => {
+  assert.throws(() => loadConfig({ NODE_ENV: 'production', DATABASE_URL: 'mssql://x' }), /AUTH_TOKEN_SECRET/);
+  assert.equal(loadConfig({ AUTH_TOKEN_SECRET: 's' }).tokenSecret, 's');
 });
 
 test('unknown routes return a JSON 404', async () => {
@@ -33,7 +37,7 @@ test('unknown routes return a JSON 404', async () => {
 
 test('malformed JSON returns 400', async () => {
   const res = await request(createApp(config, quiet))
-    .post('/me')
+    .post('/projects')
     .set('Content-Type', 'application/json')
     .send('{bad');
   assert.equal(res.status, 400);

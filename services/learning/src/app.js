@@ -1,7 +1,13 @@
 import express from 'express';
 import cors from 'cors';
 import { requestLogger } from './requestLogger.js';
-import { identify, requireRole, DEMO_USERS } from './http/auth.js';
+import { identify, requireRole } from './http/auth.js';
+import { createIdentityService } from './identity/identityService.js';
+import { createMemoryUserStore } from './identity/userStore.memory.js';
+import { identityRoutes } from './identity/identityRoutes.js';
+import { createContentService } from './content/contentService.js';
+import { createMemoryContentStore } from './content/contentStore.memory.js';
+import { contentRoutes } from './content/contentRoutes.js';
 import { errorHandler, notFoundHandler } from './http/errors.js';
 import { createCourseService } from './courses/courseService.js';
 import { courseRoutes } from './courses/courseRoutes.js';
@@ -26,6 +32,9 @@ import { createMemoryNoteRepository } from './ai/noteRepository.js';
 export function createApp(config, { log, db, repos = {}, today, ai } = {}) {
   const app = express();
   app.disable('x-powered-by');
+  // Container Apps' ingress is the one proxy in front of us: req.ip is then the
+  // caller's address, which the sign-in rate limit is keyed on.
+  app.set('trust proxy', 1);
   app.use(requestLogger(log));
   app.use(cors({ origin: config.corsOrigin }));
   app.use(express.json({ limit: '1mb' }));
@@ -47,17 +56,34 @@ export function createApp(config, { log, db, repos = {}, today, ai } = {}) {
     }
   });
 
-  app.use(identify);
-  app.get('/demo-users', (req, res) => res.json({ items: DEMO_USERS }));
-  app.get('/me', requireRole('trainee', 'instructor', 'company', 'admin'), (req, res) => {
-    res.json(req.user);
+  app.use(identify(config.tokenSecret));
+  const identity = createIdentityService({
+    store: repos.users ?? createMemoryUserStore(),
+    tokenSecret: config.tokenSecret,
+    demoLogins: config.demoLogins,
   });
+  app.use(identityRoutes(identity));
 
   const courseRepo = repos.courses ?? createMemoryCourseRepository();
-  app.use('/courses', courseRoutes(createCourseService(courseRepo)));
+  // Content first: its /courses/:id/... routes are more specific than the course CRUD.
+  app.use(
+    contentRoutes(
+      createContentService({
+        store: repos.content ?? createMemoryContentStore(),
+        courses: courseRepo,
+        users: identity.directory,
+      }),
+    ),
+  );
+  app.use('/courses', courseRoutes(createCourseService(courseRepo, identity.directory)));
 
   const creditStore = repos.credits ?? createMemoryCreditStore();
-  const credits = createCreditService({ store: creditStore, courses: courseRepo, today });
+  const credits = createCreditService({
+    store: creditStore,
+    courses: courseRepo,
+    users: identity.directory,
+    today,
+  });
   const outbox = createOutboxDispatcher({
     store: creditStore,
     handlers: createEventHandlers({ service: credits, store: creditStore }),

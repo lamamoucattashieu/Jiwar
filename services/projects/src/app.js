@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import { requestLogger } from './requestLogger.js';
-import { identify, requireRole, DEMO_USERS } from './http/auth.js';
+import { identify } from './http/auth.js';
 import { errorHandler, notFoundHandler } from './http/errors.js';
 import { createLearningClient } from './learningClient.js';
 import { createOutboxDispatcher } from './outbox.js';
@@ -16,6 +16,8 @@ import { createAi, providerFromConfig } from './ai/aiClient.js';
 export function createApp(config, { log, db, repos = {}, learning, payments, ai } = {}) {
   const app = express();
   app.disable('x-powered-by');
+  // Container Apps' ingress is the one proxy in front of us.
+  app.set('trust proxy', 1);
   app.use(requestLogger(log));
   app.use(cors({ origin: config.corsOrigin }));
   app.use(express.json({ limit: '1mb' }));
@@ -37,11 +39,8 @@ export function createApp(config, { log, db, repos = {}, learning, payments, ai 
     }
   });
 
-  app.use(identify);
-  app.get('/demo-users', (req, res) => res.json({ items: DEMO_USERS }));
-  app.get('/me', requireRole('trainee', 'instructor', 'company', 'admin'), (req, res) => {
-    res.json(req.user);
-  });
+  // Tokens come from the learning service's sign-in; here they are only checked.
+  app.use(identify(config.tokenSecret));
 
   const store = repos.projects ?? createMemoryProjectStore();
   // Claude with ANTHROPIC_API_KEY, offline rules without it (ADR-6).

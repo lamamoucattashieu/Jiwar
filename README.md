@@ -4,7 +4,19 @@ Jiwar is a platform that trains Palestinian refugee youth in Jordan in coding an
 
 ## Live URL
 
-_Added when the pipeline first deploys to Azure (Sprint 1)._
+**https://agreeable-sand-0c36bf203.4.azurestaticapps.net**
+
+Sign up as a trainee or a business, or press one of the "Try a demo" cards on the home page to see Jiwar as a trainee, an instructor, a business or an admin without an account.
+
+## What you can do
+
+| Who | What |
+|---|---|
+| Visitor | Browse the catalogue and course outlines, the showcase and the packs; sign up; try a demo account |
+| Trainee | Sign up, enrol in free courses, read lessons and tick them off, ask the AI tutor, code in a personal workspace with branches and pull requests, earn credits and levels, take paid projects |
+| Instructor (invited) | Create and edit courses, see the students and their progress, review pull requests with an AI draft, grade |
+| Business | Sign up (approved by an admin), request a fixed-price pack or a custom project in its own words, accept quotes, pay (simulated), follow progress, ask for revisions, rate the work |
+| Admin | Approve businesses, invite instructors and admins, suspend people, create password-reset links, verify credits, manage work permits, quote and assign projects |
 
 ## Architecture
 
@@ -69,6 +81,19 @@ npm run lint
 npm run format:check
 ```
 
+## Accounts
+
+Accounts live in the learning service (ADR-4). Trainees and businesses sign up on the site; businesses wait for an admin to approve them. Instructors and admins join only through an invitation link that an admin creates on the **People** page. There is no email service in our Azure allowance, so invitation and password-reset links are shown to the admin to pass on.
+
+The first real admin is invited from inside the learning container, which already has the database connection:
+
+```bash
+az containerapp exec -n sdd-3a-g4-learning -g rg-sdd-3a-g4 \n  --command "node src/identity/createAdminInvite.js you@example.com"
+# prints /invite/<token>; open it on the live UI to choose a name and password
+```
+
+The eight demo people are kept for the "Try a demo" cards; they have no password and never appear to real users. Set `DEMO_LOGINS=off` on the learning service to hide them.
+
 ## AI features
 
 | Feature | Where | How |
@@ -110,7 +135,7 @@ Everything lives in the group's resource group in `westeurope` and is declared i
    ```bash
    bash infra/setup.sh
    ```
-   It deploys the Bicep file, creates one contained user per database (`db_ddladmin`, `db_datareader`, `db_datawriter`) through a temporary firewall rule for your IP that it removes again, registers the federated credentials of `<prefix>-github` for `main`, and sets the GitHub secrets (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) and variables (`PREFIX`, `RESOURCE_GROUP`).
+   It generates the internal key and the sign-in token secret (export `INTERNAL_API_KEY` and `AUTH_TOKEN_SECRET` to keep the old ones on a re-run), deploys the Bicep file, creates one contained user per database (`db_ddladmin`, `db_datareader`, `db_datawriter`) through a temporary firewall rule for your IP that it removes again, registers the federated credentials of `<prefix>-github` for `main`, and sets the GitHub secrets (`AZURE_CLIENT_ID`, `AZURE_TENANT_ID`, `AZURE_SUBSCRIPTION_ID`) and variables (`PREFIX`, `RESOURCE_GROUP`).
 4. Merge to `main`. The first CD run fails to pull the images because new GHCR packages are private: make `jiwar-learning` and `jiwar-projects` public in the package settings on GitHub, then re-run the failed job.
 
 To read a service's logs: `az containerapp logs show -n <prefix>-learning -g rg-<prefix> --follow`.

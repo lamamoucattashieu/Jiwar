@@ -148,6 +148,93 @@ Each commit stores a full snapshot of its files, so reading any version is one q
 
 Demo data for credits (`004_seed_demo_credits.sql`): Ahmad is Level 1 (30 credits, Web basics, valid permit), Mariam has 15 credits and a pending permit, and Yousef has a React result waiting for verification and a permit that expires within 30 days.
 
+### Accounts (migration `008_identity.sql`, ADR-4)
+
+```mermaid
+erDiagram
+    users ||--o{ refresh_tokens : "signed in with"
+    users ||--o{ user_tokens : "reset links for"
+    users {
+        NVARCHAR(50) id PK "demo ids kept; new users u-..."
+        NVARCHAR(254) email UK
+        NVARCHAR(100) name
+        NVARCHAR(20) role "trainee | instructor | company | admin"
+        NVARCHAR(120) company "businesses only"
+        NVARCHAR(200) password_hash "scrypt; NULL for demo accounts"
+        NVARCHAR(20) status "active | pending | suspended"
+        BIT is_demo
+        INT failed_logins "5 locks for 15 minutes"
+        DATETIME2 locked_until
+        DATETIME2 last_login_at
+    }
+    refresh_tokens {
+        BIGINT id PK
+        NVARCHAR(50) user_id FK
+        CHAR(64) token_hash UK "SHA-256 only"
+        DATETIME2 expires_at "30 days"
+        DATETIME2 revoked_at
+    }
+    user_tokens {
+        INT id PK
+        NVARCHAR(10) kind "invite | reset"
+        CHAR(64) token_hash UK
+        NVARCHAR(254) email
+        NVARCHAR(20) role "for invitations"
+        NVARCHAR(50) user_id FK "for resets"
+        DATETIME2 expires_at "7 days / 24 hours"
+        DATETIME2 used_at "single use"
+    }
+    audit_log {
+        BIGINT id PK
+        NVARCHAR(50) actor_id
+        NVARCHAR(40) action "login, locked, signup, invited_*, status_*, ..."
+        NVARCHAR(254) target_id
+        NVARCHAR(64) ip
+    }
+```
+
+Every other table still stores user ids as plain values (`instructor_id`, `trainee_id`, `author_id`), so the demo people kept their ids and no older row changed.
+
+### Course content and enrolment (migration `009_course_content.sql`)
+
+```mermaid
+erDiagram
+    courses ||--o{ course_modules : "made of"
+    course_modules ||--o{ course_items : contains
+    courses ||--o{ enrolments : "taken by"
+    course_items ||--o{ item_progress : "ticked off in"
+    course_modules {
+        INT id PK
+        INT course_id FK "cascade delete"
+        INT position
+        NVARCHAR(200) title
+        NVARCHAR(1000) summary
+    }
+    course_items {
+        INT id PK
+        INT module_id FK "cascade delete"
+        INT position
+        NVARCHAR(20) kind "page | exercise | link"
+        NVARCHAR(200) title
+        NVARCHAR(MAX) body "Markdown"
+        NVARCHAR(500) url "links only"
+        INT minutes
+    }
+    enrolments {
+        INT course_id PK
+        NVARCHAR(50) trainee_id PK
+        NVARCHAR(20) status "active | dropped (progress kept)"
+        DATETIME2 enrolled_at
+    }
+    item_progress {
+        INT item_id PK
+        NVARCHAR(50) trainee_id PK
+        DATETIME2 completed_at
+    }
+```
+
+`courses` also gains `category`, `difficulty` (beginner, intermediate, advanced) and `hours` for the catalogue. The migration adds six ready-to-take courses (JavaScript fundamentals, Python for beginners, Databases and SQL, Git and GitHub for teams, Freelancing and client work, English for tech work) and fills the existing ones, ten courses with modules, readings, exercises and links to free resources in all.
+
 ## projects database
 
 ```mermaid
@@ -228,5 +315,7 @@ erDiagram
 | `invoices`, `payouts` | `001` | Money in from companies (mock payments) and out to trainees. Unique keys stop a project being charged or paid out twice. |
 | `outbox` | `001` | `project.approved` events, delivered to the learning service's `POST /internal/project-credits` and retried while it is down. |
 | `schema_migrations` | created by the migration runner | One row per applied migration, with its checksum. |
+
+Migration `003_names_and_demo_flag.sql` adds `company_name` (from the business's token when it asks), `trainee_name` (first name, saved when the admin assigns) and `is_demo` to `projects`, so pages show names without a fixed list and real and demo projects stay apart.
 
 Across the two databases: `credit_ledger.source_id` in learning (with `source_type = 'project'`) holds `projects.id`, and a unique index there (`005_project_credits.sql`) means a retried event never adds the credits twice. Project 1 (approved, Ahmad) and its 5 credits are seeded in both databases.

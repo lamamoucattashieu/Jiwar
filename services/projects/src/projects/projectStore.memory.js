@@ -78,7 +78,10 @@ export function createMemoryProjectStore({ packs = DEFAULT_PACKS } = {}) {
         setupFeeJd: p.setupFeeJd,
         priceJd: p.priceJd,
         preferredTraineeId: p.preferredTraineeId,
+        companyName: p.companyName ?? null,
+        isDemo: Boolean(p.isDemo),
         traineeId: null,
+        traineeName: null,
         revisionsUsed: 0,
         maxRevisions: 2,
         rating: null,
@@ -91,13 +94,14 @@ export function createMemoryProjectStore({ packs = DEFAULT_PACKS } = {}) {
       const p = state.projects.find((x) => x.id === id);
       return p ? copy(p) : null;
     },
-    async listProjects({ companyId, traineeId, status }) {
+    async listProjects({ companyId, traineeId, status, isDemo }) {
       return copy(
         state.projects
           .filter(
             (p) => (!companyId || p.companyId === companyId) && (!traineeId || p.traineeId === traineeId),
           )
           .filter((p) => !status || p.status === status)
+          .filter((p) => isDemo === undefined || Boolean(p.isDemo) === isDemo)
           .reverse(),
       );
     },

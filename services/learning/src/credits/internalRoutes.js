@@ -4,6 +4,10 @@ import { Router } from 'express';
 export function internalRoutes(service, dispatcher) {
   const router = Router();
 
+  router.get('/trainees', async (req, res) => {
+    res.json({ items: await service.allEligibility({ demo: req.query.demo === 'true' }) });
+  });
+
   router.get('/trainees/:id/eligibility', async (req, res) => {
     res.json(await service.eligibility(req.params.id));
   });
