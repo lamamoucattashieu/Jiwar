@@ -24,7 +24,26 @@ export default function PullRequest() {
   const [talk, setTalk] = useState('');
   const [grade, setGrade] = useState('');
   const [actionError, setActionError] = useState(null);
-  const nameOf = (uid) => users.find((u) => u.id === uid)?.name ?? uid;
+  const [aiBusy, setAiBusy] = useState(false);
+  const [aiSource, setAiSource] = useState(null);
+  const nameOf = (uid) =>
+    uid === 'ai-assistant' ? t('aiAssistant') : (users.find((u) => u.id === uid)?.name ?? uid);
+
+  // Story #21: an AI draft (posted as a comment) and a suggested grade the instructor can change.
+  async function aiReview() {
+    setActionError(null);
+    setAiBusy(true);
+    try {
+      const { draft } = await api('learning', `/pulls/${id}/ai-review`, { method: 'POST' });
+      setGrade(String(draft.suggestedGrade));
+      setAiSource(draft.source);
+      reload();
+    } catch (err) {
+      setActionError(err);
+    } finally {
+      setAiBusy(false);
+    }
+  }
 
   async function post(path, body) {
     setActionError(null);
@@ -95,7 +114,15 @@ export default function PullRequest() {
                 >
                   {t('requestChanges')}
                 </button>
+                <button type="button" className="button secondary" disabled={aiBusy} onClick={aiReview}>
+                  {aiBusy ? t('aiThinking') : t('aiDraftReview')}
+                </button>
               </div>
+              {aiSource && (
+                <p className="note note-ok small" role="status">
+                  {t('aiDraftReady')} {aiSource === 'mock' && t('aiOfflineNote')}
+                </p>
+              )}
               <p className="muted small">{t('approveNote')}</p>
             </div>
           )}

@@ -5,6 +5,7 @@ import { useLanguage } from '../i18n.jsx';
 import { useSession } from '../session.jsx';
 import { ErrorNote, Loading, useLoad } from '../components.jsx';
 import GradeForm from './GradeForm.jsx';
+import Tutor from './Tutor.jsx';
 
 export default function CourseDetail() {
   const { id } = useParams();
@@ -66,6 +67,7 @@ export default function CourseDetail() {
               </button>
             </div>
           )}
+          {course.published && (is('trainee') || canManage) && <Tutor course={course} />}
           {canManage && <GradeForm course={course} />}
         </article>
       )}

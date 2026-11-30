@@ -6,6 +6,7 @@ import { loadMigrations, runMigrations } from './db/migrate.js';
 import { createSqlCourseRepository } from './courses/courseRepository.sql.js';
 import { createSqlCreditStore } from './credits/creditStore.sql.js';
 import { createSqlWorkspaceStore } from './workspace/workspaceStore.sql.js';
+import { createSqlNoteRepository } from './ai/noteRepository.js';
 
 // Retry outbox events whose first delivery failed. Only while the container runs:
 // Container Apps stops it when idle, so this never keeps Azure SQL awake.
@@ -25,6 +26,7 @@ if (config.databaseUrl) {
     courses: createSqlCourseRepository(db),
     credits: createSqlCreditStore(db),
     workspace: createSqlWorkspaceStore(db),
+    notes: createSqlNoteRepository(db),
   };
 } else {
   log(JSON.stringify({ msg: 'DATABASE_URL not set, using in-memory storage' }));

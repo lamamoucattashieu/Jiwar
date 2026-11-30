@@ -9,6 +9,7 @@ import { HttpError, conflict, forbidden, notFound } from '../http/errors.js';
 import { hasRole } from '../http/auth.js';
 import { parse } from '../http/validate.js';
 import { diffSnapshots, sameSnapshot } from './codeDiff.js';
+import { draftAsComment, gradingDraftTask } from '../ai/gradingDraft.js';
 import {
   MAIN,
   approveInput,
@@ -33,7 +34,7 @@ const starterFiles = (course) => [
   },
 ];
 
-export function createWorkspaceService({ store, courses, credits }) {
+export function createWorkspaceService({ store, courses, credits, ai }) {
   const isReviewer = (user, course) =>
     hasRole(user, 'admin') || (hasRole(user, 'instructor') && course.instructorId === user.id);
 
@@ -216,6 +217,36 @@ export function createWorkspaceService({ store, courses, credits }) {
         diff: diffSnapshots(before, after),
         comments,
       };
+    },
+
+    /**
+     * AI draft review (story #21): a suggested grade and feedback, posted as a
+     * comment marked as an AI suggestion. The instructor still decides.
+     */
+    async aiReview(user, rawId) {
+      const { pull, course } = await loadPull(user, rawId);
+      requireReviewer(user, course);
+      const { diff } = await this.pull(user, rawId);
+      const draft = await ai.run(
+        gradingDraftTask,
+        {
+          courseTitle: course.title,
+          courseDescription: course.description,
+          passMark: course.passMark,
+          prTitle: pull.title,
+          diff,
+        },
+        user.id,
+      );
+      const suggestedGrade = gradingDraftTask.clampGrade(draft.suggestedGrade);
+      const comment = await store.insertComment({
+        pullId: pull.id,
+        path: null,
+        line: null,
+        body: draftAsComment(draft),
+        authorId: 'ai-assistant',
+      });
+      return { draft: { ...draft, suggestedGrade }, comment };
     },
 
     async comment(user, rawId, body) {

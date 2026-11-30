@@ -42,6 +42,9 @@ export function workspaceRoutes(service) {
   router.post('/pulls/:id/request-changes', anyUser, async (req, res) => {
     res.json(await service.requestChanges(req.user, req.params.id, req.body));
   });
+  router.post('/pulls/:id/ai-review', anyUser, async (req, res) => {
+    res.json(await service.aiReview(req.user, req.params.id));
+  });
   router.post('/pulls/:id/approve', anyUser, async (req, res) => {
     res.json(await service.approve(req.user, req.params.id, req.body));
   });

@@ -142,6 +142,10 @@ erDiagram
 
 Each commit stores a full snapshot of its files, so reading any version is one query and a diff compares two snapshots (`codeDiff.js`). History follows `parent_id` with a recursive query. A filtered unique index allows one open pull request per branch.
 
+### Course notes (migration `007_course_notes.sql`)
+
+`course_notes` (`id`, `course_id` FK to `courses`, `title`, `body`): the material the AI tutor answers from, seeded with notes in English and Arabic for the published courses.
+
 Demo data for credits (`004_seed_demo_credits.sql`): Ahmad is Level 1 (30 credits, Web basics, valid permit), Mariam has 15 credits and a pending permit, and Yousef has a React result waiting for verification and a permit that expires within 30 days.
 
 ## projects database

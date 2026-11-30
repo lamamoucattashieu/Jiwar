@@ -849,3 +849,22 @@ tr:hover .add-comment,
   display: inline-block;
   inline-size: 1.15rem;
 }
+
+/* AI features */
+.tutor,
+.ai-card {
+  margin-block: 1rem;
+  border-color: var(--green-600);
+  max-width: 600px;
+}
+
+.tutor-answer {
+  margin-block-start: 0.75rem;
+  padding-block-start: 0.75rem;
+  border-block-start: 1px solid var(--sand-300);
+}
+
+.badge.match {
+  background: var(--green-700);
+  color: var(--cream-100);
+}
