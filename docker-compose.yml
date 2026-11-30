@@ -62,7 +62,7 @@ services:
 
   # One-off job: builds the React UI into a volume (not a service container).
   ui-build:
-    image: node:24.11.1-alpine
+    image: node:24.22.3-alpine3.24
     working_dir: /build
     volumes:
       - ./ui:/src:ro
