@@ -115,8 +115,10 @@ jobs:
           load: true
           tags: jiwar-${{ matrix.service }}:ci
           provenance: false
-          cache-from: type=gha,scope=${{ matrix.service }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.service }}
+          # No layer cache: `apk upgrade` must run on every build, or a cached
+          # layer keeps yesterday's packages and Trivy (rightly) fails.
+          no-cache: true
+          pull: true
       # Fails on any HIGH or CRITICAL vulnerability that has a fix, or a secret in a layer.
       - name: Scan the image (Trivy)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
