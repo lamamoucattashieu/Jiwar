@@ -53,7 +53,9 @@ jobs:
           tags: |
             ${{ steps.name.outputs.image }}:${{ github.sha }}
             ${{ steps.name.outputs.image }}:main
-          cache-from: type=gha,scope=${{ matrix.service }}
+          # Built fresh, like in ci.yml, so the shipped image has today's security fixes.
+          no-cache: true
+          pull: true
 
   deploy:
     name: Deploy to Azure
