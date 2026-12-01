@@ -34,7 +34,7 @@ jobs:
       matrix:
         service: [learning, projects]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Image name (GHCR needs a lowercase owner)
         id: name
         run: echo "image=${REGISTRY}/${GITHUB_REPOSITORY_OWNER,,}/jiwar-${{ matrix.service }}" >> "$GITHUB_OUTPUT"
@@ -75,7 +75,7 @@ jobs:
       projects_url: ${{ steps.urls.outputs.projects }}
       ui_url: ${{ steps.urls.outputs.ui }}
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2.3.1
         with:
@@ -163,7 +163,7 @@ jobs:
     needs: deploy
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - run: >
           bash scripts/smoke-test.sh
           "${{ needs.deploy.outputs.learning_url }}"
@@ -177,7 +177,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # One tag per successful production deploy, e.g. release-2026.11.23-1, so
       # any live version can be traced back to its commit and rolled back.
       - name: Create release tag
