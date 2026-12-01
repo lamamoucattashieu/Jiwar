@@ -34,4 +34,5 @@ Two services (learning, projects), Express + Azure SQL, React (Vite) static UI, 
 
 ## Retrospective agreements
 
-_To be filled in by the team._
+- Finish the local skeleton before planning features, so everyone builds on the same base.
+- Every change goes through a reviewed pull request, even small ones, as the Definition of Done says.

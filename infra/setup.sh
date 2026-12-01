@@ -52,6 +52,14 @@ az deployment group create \
   projectsImage="$(current_image projects)" \
   --output none
 
+# Saved Log Analytics queries and the Workbook dashboard (no secrets involved).
+az deployment group create \
+  --resource-group "$RESOURCE_GROUP" \
+  --name jiwar-monitoring \
+  --template-file "$here/monitoring.bicep" \
+  --parameters prefix="$PREFIX" \
+  --output none
+
 echo "== 2. One contained user per database (db_ddladmin, db_datareader, db_datawriter)"
 sql_host="$PREFIX-sql.database.windows.net"
 my_ip="$(curl --silent --fail https://api.ipify.org)"

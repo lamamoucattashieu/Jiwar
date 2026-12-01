@@ -20,24 +20,53 @@ Sign up as a trainee or a business, or press one of the "Try a demo" cards on th
 
 ## Architecture
 
-Two Express services, each with its own SQL Server database, and a static React UI that calls both from the browser. See [docs/decisions.md](docs/decisions.md) for the reasons.
+Two Express services, each with its own database, and a static React UI that calls both from the browser. Everything runs in the group's resource group `rg-sdd-3a-g4` (West Europe) and is declared in Bicep. See [docs/decisions.md](docs/decisions.md) for the reasons.
 
+```mermaid
+flowchart TB
+    browser["Browser<br/>(trainee, instructor, business, admin)"]
+    subgraph gh["GitHub"]
+        repo["Repository<br/>ci.yml on every PR"]
+        cd["cd.yml on merge to main"]
+        ghcr["GHCR<br/>jiwar-learning, jiwar-projects<br/>tagged with the commit SHA"]
+    end
+    subgraph rg["Azure: rg-sdd-3a-g4"]
+        swa["Static Web App<br/>sdd-3a-g4-ui<br/>React UI + config.js"]
+        subgraph env["Container Apps environment sdd-3a-g4-env (0 to 1 replica each)"]
+            learning["learning<br/>accounts, courses, content,<br/>assignments, credits, workspace, AI"]
+            projects["projects<br/>requests, workflow, payments,<br/>showcase, matching model"]
+        end
+        subgraph sql["SQL server sdd-3a-g4-sql (serverless, auto-pause)"]
+            ldb[("learning-db")]
+            pdb[("projects-db")]
+        end
+        logs["Log Analytics sdd-3a-g4-logs<br/>request logs, saved queries,<br/>Workbook dashboard + SLO"]
+        mi["Managed identity<br/>sdd-3a-g4-github"]
+    end
+    claude["Claude API<br/>(only with ANTHROPIC_API_KEY)"]
+
+    browser -->|static files| swa
+    browser -->|"HTTPS + Bearer token (CORS: UI origin only)"| learning
+    browser -->|"HTTPS + Bearer token"| projects
+    projects -->|"/internal + X-Internal-Key<br/>3 s timeout, circuit breaker"| learning
+    learning --> ldb
+    projects --> pdb
+    learning -. stdout .-> logs
+    projects -. stdout .-> logs
+    learning -.-> claude
+    projects -.-> claude
+    repo --> cd
+    cd -->|push images| ghcr
+    cd -->|"OIDC sign-in"| mi
+    mi -->|"update images, deploy UI"| env
+    ghcr -->|pull| env
 ```
-                   Browser
-                      │  loads static files
-                      ▼
-            UI (React, static files)
-        Azure Static Web Apps / nginx locally
-           │                       │
-           │ HTTP (CORS)           │ HTTP (CORS)
-           ▼                       ▼
-   learning service ◄──HTTP──  projects service
-   (Express, :3001)            (Express, :3002)
-           │                       │
-           ▼                       ▼
-     learning DB               projects DB
-       (Azure SQL serverless / SQL Server locally)
-```
+
+Locally, `docker compose up` runs the same two services, one SQL Server container with both databases, and nginx for the UI.
+
+## Monitoring
+
+Request count, error rate, response time and the SLO ("99% of `GET /courses` requests in under 500 ms over 7 days") are on the Azure Workbook **Jiwar: requests, errors, response time and SLO** in the resource group. The queries and how to read them: [docs/monitoring.md](docs/monitoring.md).
 
 ## Run locally
 
@@ -127,7 +156,7 @@ Everything lives in the group's resource group in `westeurope` and is declared i
    ```
 2. Set the group's values and choose three strong passwords (never commit them):
    ```bash
-   export PREFIX=sdd-<class>-g<N>
+   export PREFIX=sdd-3a-g4                # our group: BCSAI 3A, group 4
    export GITHUB_REPO=lamamoucattashieu/Jiwar
    export SQL_ADMIN_PASSWORD='...' LEARNING_DB_PASSWORD='...' PROJECTS_DB_PASSWORD='...'
    ```
@@ -142,10 +171,12 @@ To read a service's logs: `az containerapp logs show -n <prefix>-learning -g rg-
 
 ## Team
 
+Who built and reviewed what: [docs/contributions.md](docs/contributions.md).
+
 | Name | GitHub |
 |---|---|
 | Lama | [@lamamoucattashieu](https://github.com/lamamoucattashieu) |
-| Salma | [@snsourieu2024](https://github.com/snsourieu2024) |
+| Salma | [@salmansour17](https://github.com/salmansour17) (commits may show as snsourieu2024) |
 | Adam | [@adamkhouryedy2308-eng](https://github.com/adamkhouryedy2308-eng) |
 | Habib | [@habo212](https://github.com/habo212) |
 | Issam | [@issamarida](https://github.com/issamarida) |
