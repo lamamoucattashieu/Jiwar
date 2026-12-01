@@ -156,7 +156,7 @@ Everything lives in the group's resource group in `westeurope` and is declared i
    ```
 2. Set the group's values and choose three strong passwords (never commit them):
    ```bash
-   export PREFIX=sdd-<class>-g<N>
+   export PREFIX=sdd-3a-g4                # our group: BCSAI 3A, group 4
    export GITHUB_REPO=lamamoucattashieu/Jiwar
    export SQL_ADMIN_PASSWORD='...' LEARNING_DB_PASSWORD='...' PROJECTS_DB_PASSWORD='...'
    ```
