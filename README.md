@@ -171,6 +171,8 @@ To read a service's logs: `az containerapp logs show -n <prefix>-learning -g rg-
 
 ## Team
 
+Who built and reviewed what: [docs/contributions.md](docs/contributions.md).
+
 | Name | GitHub |
 |---|---|
 | Lama | [@lamamoucattashieu](https://github.com/lamamoucattashieu) |
